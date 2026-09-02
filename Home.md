@@ -91,8 +91,22 @@ rely on a combination of **LRU + TTL** for cache eviction.
 #### Implementation without Cache
 1. Clone the request `r.Clone()`
 2. Remove hop headers from request
-3. Parse the upstream server URL
-4. Update the `r.URL` with the upstream parsed URL, and update `Host` header to match the backend
+3. Create final upstream server URL by joining request and upstream URL, handle edge cases, example-
+    - Multiple slashes:
+        ```
+        Request: "http://localhost:8080/status/200/"
+        Upstream: "http://httpbin.org/"
+        Incorrect: "http://httpbin.org//status/200/"
+        Correct: "http://httpbin.org/status/200/"
+        ```
+    - Joining query params (must be sorted for the cache key to be consistent):
+        ```
+        Request: "http://localhost:8080/status/200?key=abc&id=123"
+        Upstream: "http://httpbin.org?apikey=xyz"
+        Incorrect: "http://httpbin.org//status/200?key=abc&id=123&apikey=xyz"
+        Correct: "http://httpbin.org//status/200?apikey=xyz&id=123&key=abc"
+        ```
+4. Update the `r.URL` with the final upstream URL, and update `Host` header to match the backend
 5. Empty the `r.RequestURI`
 6. Add the `X-Forwarded-For` header
 7. ~~Use `net/http.Client` and call `client.Do(r)`~~, use `transport.RoundTrip`
