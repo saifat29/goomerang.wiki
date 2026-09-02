@@ -87,34 +87,30 @@ rely on a combination of **LRU + TTL** for cache eviction.
         - **Active Eviction:** Can run an async job in the background every X minutes to go through all the cached items, and remove like this: `if (AccessedAt + TTL) >= time.Now() then remove`
 
 ### 2. Reverse Proxy
-- Remove hop headers from both **Requests** and **Responses**:
-    -  Parse the incoming `Connection` header value and remove any header keys listed
-    - List of hop-headers:
-        - `Connection`
-        - `Proxy-Connection`
-        - `Keep-Alive`
-        - `Proxy-Authenticate`
-        - `Proxy-Authorization`
-        - `Te`
-        - `Trailer`
-        - `Transfer-Encoding`
-        - `Upgrade`
-
-- Transform the client URL to backend server's URL
-- Update the `Host` header to match the backend
-- Consider passing of actual IPs through `X-Forwarded-For` header
 
 #### Implementation without Cache
 1. Clone the request `r.Clone()`
 2. Remove hop headers from request
 3. Parse the upstream server URL
-4. Update the `r.URL` with the upstream parsed URL
+4. Update the `r.URL` with the upstream parsed URL, and update `Host` header to match the backend
 5. Empty the `r.RequestURI`
 6. Add the `X-Forwarded-For` header
-7. ~~Use `net/http.Client` and call `client.Do(r)`~~
-8. Use `transport.RoundTrip`
-9. Remove hop headers from response
-10. Copy all the response headers
-11. Write status code that was received in response
-12. `io.Copy` the received response body
-13. Return
+7. ~~Use `net/http.Client` and call `client.Do(r)`~~, use `transport.RoundTrip`
+8. Remove hop headers from response
+9. Copy all the response headers
+10. Write status code that was received in response
+11. `io.Copy` the received response body
+12. Return
+
+##### Hop headers
+- Parse the incoming `Connection` header value and remove any header keys listed
+- List of hop-headers:
+    - `Connection`
+    - `Proxy-Connection`
+    - `Keep-Alive`
+    - `Proxy-Authenticate`
+    - `Proxy-Authorization`
+    - `Te`
+    - `Trailer`
+    - `Transfer-Encoding`
+    - `Upgrade`
