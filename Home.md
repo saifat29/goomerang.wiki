@@ -114,8 +114,9 @@ rely on a combination of **LRU + TTL** for cache eviction.
 9. Copy all the response headers
 10. Write status code that was received in response
 11. ~~`io.Copy` the received response body~~, since body needs to be cached too, can't use `io.Copy`, will have to use `io.ReadAll`
-    > IMPORTANT: Using `io.ReadAll` is dangerous, reading huge response payloads in memory can crash the proxy, will have to add size limit in future.
-    > IMPORTANT: Since `response.Header` is a `map`, and `response.Body` is a `slice`, passing and using them around can cause data corruption, so it's safe to do a deep copy, and store it in cache.
+    > **IMPORTANT**: Using `io.ReadAll` is dangerous, reading huge response payloads in memory can crash the proxy, will have to add size limit in future.
+
+    > **IMPORTANT**: Since `response.Header` is a `map`, and `response.Body` is a `slice`, passing and using them around can cause data corruption, so it's safe to do a deep copy, and store it in cache.
 12. Return
 
 ##### Hop headers
