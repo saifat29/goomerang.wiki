@@ -88,10 +88,11 @@ rely on a combination of **LRU + TTL** for cache eviction.
 
 ### 2. Reverse Proxy
 
-#### Implementation without Cache
+#### Implementation
 1. Clone the request `r.Clone()`
-2. Remove hop headers from request
-3. Create final upstream server URL by joining request and upstream URL, handle edge cases, example-
+2. Check if response can be served from cache, if yes then serve it and return
+3. Remove hop headers from request
+4. Create final upstream server URL by joining request and upstream URL, handle edge cases, example-
     - Multiple slashes:
         ```
         Request: "http://localhost:8080/status/200/"
@@ -106,18 +107,19 @@ rely on a combination of **LRU + TTL** for cache eviction.
         Incorrect: "http://httpbin.org//status/200?key=abc&id=123&apikey=xyz"
         Correct: "http://httpbin.org//status/200?apikey=xyz&id=123&key=abc"
         ```
-4. Update the `r.URL` with the final upstream URL, and update `Host` header to match the backend
-5. Empty the `r.RequestURI`
-6. Add the `X-Forwarded-For` header
-7. ~~Use `net/http.Client` and call `client.Do(r)`~~, use `transport.RoundTrip`
-8. Remove hop headers from response
-9. Copy all the response headers
-10. Write status code that was received in response
-11. ~~`io.Copy` the received response body~~, since body needs to be cached too, can't use `io.Copy`, will have to use `io.ReadAll`
+5. Update the `r.URL` with the final upstream URL, and update `Host` header to match the backend
+6. Empty the `r.RequestURI`
+7. Add the `X-Forwarded-For` header
+8. ~~Use `net/http.Client` and call `client.Do(r)`~~, use `transport.RoundTrip`
+9. Remove hop headers from response
+10. Copy all the response headers
+11. Write status code that was received in response
+12. ~~`io.Copy` the received response body~~, since body needs to be cached too, can't use `io.Copy`, will have to use `io.ReadAll`
     > **IMPORTANT**: Using `io.ReadAll` is dangerous, reading huge response payloads in memory can crash the proxy, will have to add size limit in future.
 
     > **IMPORTANT**: Since `response.Header` is a `map`, and `response.Body` is a `slice`, passing and using them around can cause data corruption, so it's safe to do a deep copy, and store it in cache.
-12. Return
+13. Check if we can cache the response, if yes then cache it.
+14. Return
 
 ##### Hop headers
 - Parse the incoming `Connection` header value and remove any header keys listed
