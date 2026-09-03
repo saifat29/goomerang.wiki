@@ -92,6 +92,17 @@ rely on a combination of **LRU + TTL** for cache eviction.
 1. Clone the request `r.Clone()`
 2. Check if response can be served from cache, if yes then serve it and return
 3. Remove hop headers from request
+    - Parse the incoming `Connection` header value and remove any header keys listed
+    - List of hop-headers:
+        - `Connection`
+        - `Proxy-Connection`
+        - `Keep-Alive`
+        - `Proxy-Authenticate`
+        - `Proxy-Authorization`
+        - `Te`
+        - `Trailer`
+        - `Transfer-Encoding`
+        - `Upgrade`
 4. Create final upstream server URL by joining request and upstream URL, handle edge cases, example-
     - Multiple slashes:
         ```
@@ -120,16 +131,3 @@ rely on a combination of **LRU + TTL** for cache eviction.
     > **IMPORTANT**: Since `response.Header` is a `map`, and `response.Body` is a `slice`, passing and using them around can cause data corruption, so it's safe to do a deep copy, and store it in cache.
 13. Check if we can cache the response, if yes then cache it.
 14. Return
-
-##### Hop headers
-- Parse the incoming `Connection` header value and remove any header keys listed
-- List of hop-headers:
-    - `Connection`
-    - `Proxy-Connection`
-    - `Keep-Alive`
-    - `Proxy-Authenticate`
-    - `Proxy-Authorization`
-    - `Te`
-    - `Trailer`
-    - `Transfer-Encoding`
-    - `Upgrade`
